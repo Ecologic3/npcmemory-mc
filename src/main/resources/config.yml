@@ -1,0 +1,22 @@
+# NpcMemory configuration.
+#
+# pro_hosted: put your license key in license-key, leave owner-key empty.
+# lite / pro_byo: leave license-key empty, put your own OpenRouter key in owner-key.
+license-key: ""
+owner-key: ""
+# generated on first start, do not edit
+server-id: ""
+# Use https:// in production. The plugin only talks to this URL.
+backend-url: "http://127.0.0.1:8080"
+cap-message: "The NPC seems too tired to talk right now."
+max-message-chars: 300
+max-reply-chars: 200
+npcs:
+  - id: innkeeper
+    name: Bram
+    persona: "Grumpy innkeeper, secretly kind, hates being woken up."
+    world: world
+    x: 100.5
+    y: 64.0
+    z: 200.5
+    radius: 8.0

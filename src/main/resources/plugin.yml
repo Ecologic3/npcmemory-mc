@@ -1,0 +1,14 @@
+name: NpcMemory
+version: 0.1.0
+main: dev.npcmemory.plugin.NpcPlugin
+api-version: '26.3'
+description: AI NPCs that remember players.
+author: Adam
+commands:
+  npc:
+    description: NpcMemory admin command
+    usage: /npc reload | list | status | say <npcId> <message>
+    permission: npcmemory.admin
+permissions:
+  npcmemory.admin:
+    default: op
