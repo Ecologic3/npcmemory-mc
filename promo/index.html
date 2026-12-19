@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NpcMemory - NPCs that remember you (and hold a grudge)</title>
+<meta name="description" content="NpcMemory is a server-side Paper plugin that gives Minecraft NPCs per-player memory in local SQLite. They survive restarts, react to hits, gossip and act. No client mod. Early build v0.1.">
+<meta name="theme-color" content="#08090c">
+<meta property="og:title" content="NpcMemory - NPCs that remember you (and hold a grudge)">
+<meta property="og:description" content="AI NPCs for any Paper server. Per-player memory in local SQLite, hit reactions, gossip, no client mod. Early build v0.1.">
+<meta property="og:image" content="social-card.png">
+<link rel="icon" type="image/png" href="icon.png?v=4">
+<style>
+  :root {
+    --bg: #08090c;
+    --bg-2: #0d0f15;
+    --panel: #11141b;
+    --panel-2: #0b0d12;
+    --gold: #ffcd56;
+    --gold-soft: #e6b84c;
+    --gold-dim: #9b7a35;
+    --text: #f2f1e9;
+    --muted: #b9b7aa;
+    --faint: #8f8d81;
+    --line: rgba(230, 184, 76, 0.30);
+    --line-soft: rgba(230, 184, 76, 0.14);
+    --good: #8fdc96;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --wrap: 1180px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.6;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(1100px 520px at 12% -8%, rgba(255, 205, 86, 0.11), transparent 62%),
+      radial-gradient(900px 480px at 100% 18%, rgba(255, 205, 86, 0.05), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 48px);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  img, video { max-width: 100%; height: auto; display: block; }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  code, pre { font-family: var(--mono); }
+  p { margin: 0 0 1em; }
+  h1, h2, h3 { margin: 0 0 .5em; line-height: 1.12; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 800; }
+  h3 { font-size: 1.14rem; font-weight: 750; letter-spacing: -0.01em; }
+  .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+  .gold { color: var(--gold); }
+  .muted { color: var(--muted); }
+
+  /* pixel corner ornaments, same as the video cards */
+  .pixel-corners { position: relative; }
+  .pixel-corners::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    pointer-events: none;
+    --d: linear-gradient(#090a0d, #090a0d);
+    --g: linear-gradient(var(--gold), var(--gold));
+    background:
+      var(--d) left 0 top 0 / 16px 16px no-repeat,
+      var(--d) right 0 top 0 / 16px 16px no-repeat,
+      var(--d) left 0 bottom 0 / 16px 16px no-repeat,
+      var(--d) right 0 bottom 0 / 16px 16px no-repeat,
+      var(--g) left 3px top 3px / 10px 10px no-repeat,
+      var(--g) right 3px top 3px / 10px 10px no-repeat,
+      var(--g) left 3px bottom 3px / 10px 10px no-repeat,
+      var(--g) right 3px bottom 3px / 10px 10px no-repeat;
+  }
+
+  /* header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(8, 9, 12, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 68px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--text);
+    font-weight: 800;
+    font-size: 1.08rem;
+    letter-spacing: .01em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .brand:hover { text-decoration: none; color: var(--gold); }
+  .brand img {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--gold-soft);
+    box-shadow: 0 0 0 1px #000;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-left: auto;
+    font-size: .93rem;
+  }
+  .nav a { color: var(--muted); }
+  .nav a:hover { color: var(--gold); text-decoration: none; }
+
+  /* buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: .95rem;
+    line-height: 1.1;
+    border: 2px solid var(--gold-soft);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--sans);
+    text-decoration: none;
+    box-shadow: 0 0 0 2px #000;
+    transition: transform .12s ease, background-color .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--gold); }
+  .btn-primary { background: var(--gold); border-color: var(--gold); color: #14110a; }
+  .btn-primary:hover { background: #ffd977; color: #14110a; }
+  .btn-small { padding: 8px 13px; font-size: .82rem; margin-left: 4px; }
+
+  /* hero */
+  .hero {
+    padding: 64px 0 40px;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.02fr 1fr;
+    gap: 52px;
+    align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: .78rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid var(--line);
+    background: rgba(255, 205, 86, 0.06);
+    padding: 7px 12px;
+    margin-bottom: 22px;
+  }
+  .eyebrow .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    flex: none;
+  }
+  .hero h1 {
+    font-size: clamp(2.55rem, 5.8vw, 4.35rem);
+    font-weight: 850;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    margin-bottom: 22px;
+    text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+  }
+  .hero h1 .line { display: block; }
+  .hero h1 .grudge {
+    display: block;
+    font-size: .56em;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-top: 10px;
+    text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+  }
+  .lead {
+    font-size: 1.08rem;
+    color: var(--muted);
+    max-width: 34em;
+    margin-bottom: 28px;
+  }
+  .lead strong { color: var(--text); font-weight: 650; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-family: var(--mono);
+    font-size: .76rem;
+    color: var(--muted);
+  }
+  .hero-meta li {
+    border: 1px solid var(--line-soft);
+    background: rgba(13, 15, 21, 0.8);
+    padding: 5px 10px;
+  }
+  .hero-meta li b { color: var(--gold); font-weight: 600; }
+
+  .video-frame {
+    border: 3px solid var(--gold-soft);
+    background: #000;
+    box-shadow: 0 0 0 2px #000, 0 26px 60px rgba(0, 0, 0, 0.55);
+  }
+  .video-frame video { width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  .video-caption {
+    margin: 24px 4px 0;
+    font-size: .86rem;
+    line-height: 1.5;
+    color: var(--faint);
+  }
+  .video-caption strong { color: var(--muted); font-weight: 600; }
+
+  /* sections */
+  .section { padding: 62px 0; }
+  .section-head { margin-bottom: 34px; max-width: 760px; }
+  .kicker {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .76rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .section-head p { color: var(--muted); font-size: 1.03rem; margin-bottom: 0; }
+
+  /* feature cards */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .card {
+    position: relative;
+    background: linear-gradient(180deg, #13161e 0%, #0b0d12 100%);
+    border: 1px solid var(--line-soft);
+    border-top: 2px solid var(--gold-soft);
+    padding: 24px 22px 22px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  }
+  .card:hover { border-color: var(--line); border-top-color: var(--gold); }
+  .card-num {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: .74rem;
+    letter-spacing: .1em;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+  .card-num::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+  }
+  .card h3 { margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: .95rem; margin-bottom: 0; }
+  .card code, .lead code, .section-head code, .status-panel code, .auth-card code, .step code {
+    font-size: .84em;
+    color: var(--gold);
+    background: rgba(255, 205, 86, 0.08);
+    border: 1px solid rgba(255, 205, 86, 0.16);
+    padding: 1px 5px;
+    white-space: nowrap;
+  }
+
+  .limits {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+    gap: 0;
+    border: 1px solid var(--line-soft);
+    background: rgba(11, 13, 18, 0.8);
+  }
+  .limits div {
+    padding: 14px 18px;
+    font-size: .84rem;
+    line-height: 1.45;
+    color: var(--muted);
+    border-right: 1px solid var(--line-soft);
+  }
+  .limits div:last-child { border-right: 0; }
+  .limits strong { display: block; color: var(--text); font-size: .82rem; letter-spacing: .01em; margin-bottom: 2px; }
+  .limits .mono-label { font-family: var(--mono); color: var(--gold); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* how it works */
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: 26px;
+  }
+  .flow-node {
+    border: 1px solid var(--line-soft);
+    border-top: 2px solid var(--gold-soft);
+    background: linear-gradient(180deg, #13161e 0%, #0b0d12 100%);
+    padding: 20px 20px 18px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  }
+  .node-tag {
+    display: block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .flow-node strong { display: block; font-size: 1.08rem; margin-bottom: 4px; }
+  .flow-node span:last-child { display: block; font-size: .86rem; color: var(--muted); line-height: 1.45; }
+  .flow-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 78px;
+    color: var(--gold);
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .04em;
+    text-align: center;
+  }
+  .flow-arrow b { font-size: 1.7rem; line-height: 1; font-weight: 700; color: var(--gold); }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .auth-card {
+    border: 1px solid var(--line-soft);
+    background: rgba(13, 15, 21, 0.72);
+    padding: 22px 22px 20px;
+  }
+  .auth-card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid var(--line);
+    background: rgba(255, 205, 86, 0.07);
+    padding: 3px 7px;
+    font-weight: 500;
+  }
+  .auth-card p { color: var(--muted); font-size: .93rem; margin-bottom: .7em; }
+  .auth-card p:last-child { margin-bottom: 0; }
+  .note {
+    margin-top: 18px;
+    padding: 13px 16px;
+    border-left: 3px solid var(--gold-soft);
+    background: rgba(255, 205, 86, 0.05);
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .note strong { color: var(--text); }
+
+  /* stills */
+  .stills-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .still {
+    display: block;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .still:hover { text-decoration: none; }
+  .still .still-frame {
+    border: 2px solid var(--gold-soft);
+    background: #000;
+    box-shadow: 0 0 0 2px #000, 0 16px 36px rgba(0, 0, 0, 0.4);
+  }
+  .still .still-frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .still:hover .still-frame { border-color: var(--gold); }
+  .still-fig { margin: 0; }
+  .still-fig figcaption {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin-top: 11px;
+    font-size: .88rem;
+    color: var(--muted);
+  }
+  .still-fig figcaption .ts {
+    font-family: var(--mono);
+    font-size: .74rem;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+
+  /* setup */
+  .setup-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  .steps li {
+    position: relative;
+    padding: 0 0 22px 46px;
+    counter-increment: step;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--gold);
+    border: 1px solid var(--gold-soft);
+    background: #0e1016;
+    box-shadow: 0 0 0 2px #000;
+  }
+  .steps li::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    top: 36px;
+    bottom: 4px;
+    width: 1px;
+    background: var(--line-soft);
+  }
+  .steps li:last-child::after { display: none; }
+  .steps h3 { margin-bottom: 5px; }
+  .steps p { color: var(--muted); font-size: .95rem; margin-bottom: 0; }
+
+  .code-block {
+    border: 1px solid var(--line);
+    background: #07080b;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    background: #0e1016;
+    font-family: var(--mono);
+    font-size: .76rem;
+    color: var(--muted);
+    letter-spacing: .02em;
+  }
+  .copy-btn {
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(255, 205, 86, 0.08);
+    border: 1px solid var(--line);
+    padding: 4px 9px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255, 205, 86, 0.16); }
+  .code-block pre {
+    margin: 0;
+    padding: 18px 18px 16px;
+    overflow-x: auto;
+    font-size: .82rem;
+    line-height: 1.62;
+    color: #e9e7dc;
+    tab-size: 2;
+  }
+  .code-block pre .c { color: #8f8d81; }
+  .code-block pre .k { color: var(--gold); }
+  .code-block pre .s { color: #bfe3a8; }
+
+  /* commands */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line-soft); background: rgba(11, 13, 18, 0.8); }
+  table.cmd-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: .95rem; }
+  .cmd-table th, .cmd-table td {
+    text-align: left;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+  }
+  .cmd-table th {
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    background: rgba(255, 205, 86, 0.04);
+  }
+  .cmd-table tr:last-child td { border-bottom: 0; }
+  .cmd-table td:first-child { white-space: nowrap; width: 34%; }
+  .cmd-table code { color: var(--gold); font-size: .88rem; }
+  .cmd-table td { color: var(--muted); }
+  .cmd-meta {
+    margin-top: 14px;
+    font-size: .88rem;
+    color: var(--faint);
+  }
+  .cmd-meta code { color: var(--gold); font-size: .85em; }
+
+  /* status */
+  .status-panel {
+    border: 2px solid var(--gold-soft);
+    background: linear-gradient(180deg, #11141b 0%, #090b0f 100%);
+    padding: 30px 30px 28px;
+    box-shadow: 0 0 0 2px #000, 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 30px;
+    align-items: start;
+  }
+  .status-panel h3 { color: var(--gold); margin-bottom: 14px; }
+  .check-list { list-style: none; margin: 0; padding: 0; }
+  .check-list li {
+    position: relative;
+    padding: 0 0 12px 24px;
+    color: var(--muted);
+    font-size: .94rem;
+    line-height: 1.55;
+  }
+  .check-list li:last-child { padding-bottom: 0; }
+  .check-list li::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 8px;
+    width: 7px;
+    height: 7px;
+    background: var(--gold-soft);
+    transform: rotate(45deg);
+  }
+  .check-list strong { color: var(--text); font-weight: 650; }
+  .placeholder-box {
+    border: 1px dashed var(--line);
+    background: rgba(7, 8, 11, 0.72);
+    padding: 20px;
+  }
+  .placeholder-box h3 { color: var(--text); margin-bottom: 8px; }
+  .placeholder-box p { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+  .placeholder-list { display: grid; gap: 8px; margin-bottom: 14px; }
+  .ph-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--line-soft);
+    background: #0c0e13;
+    font-size: .84rem;
+  }
+  .ph-label { color: var(--muted); margin-right: auto; }
+  .ph-row code {
+    font-size: .82rem;
+    color: var(--gold);
+    background: rgba(255, 205, 86, 0.09);
+    border: 1px solid var(--line);
+    padding: 3px 7px;
+  }
+  .tag-soon {
+    font-family: var(--mono);
+    font-size: .64rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 2px 6px;
+  }
+  .fine-print { font-size: .82rem; color: var(--faint); margin-bottom: 0; }
+
+  /* footer */
+  .site-footer {
+    border-top: 1px solid var(--line-soft);
+    padding: 34px 0 46px;
+    margin-top: 30px;
+    background: rgba(6, 7, 9, 0.72);
+  }
+  .footer-inner { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .footer-inner p { color: var(--muted); font-size: .9rem; margin: 0; }
+  .footer-inner .fine-print { color: var(--faint); font-size: .8rem; }
+
+  /* responsive */
+  @media (max-width: 1020px) {
+    .hero { padding-top: 46px; }
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .hero .lead { max-width: 42em; }
+    .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .limits div:nth-child(2) { border-right: 0; }
+    .limits div:nth-child(1), .limits div:nth-child(2) { border-bottom: 1px solid var(--line-soft); }
+    .flow { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .flow-arrow { flex-direction: row; min-width: 0; padding: 2px 0; gap: 8px; }
+    .flow-arrow b { transform: rotate(90deg); display: inline-block; font-size: 1.05rem; }
+    .setup-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .status-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  }
+  @media (max-width: 820px) {
+    .nav { display: none; }
+    .header-inner { justify-content: space-between; }
+    .btn-small { margin-left: 0; }
+    .stills-grid { grid-template-columns: minmax(0, 1fr); }
+    .two-col { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    .section { padding: 46px 0; }
+    .feature-grid { grid-template-columns: minmax(0, 1fr); }
+    .limits { grid-template-columns: minmax(0, 1fr); }
+    .limits div { border-right: 0; border-bottom: 1px solid var(--line-soft); }
+    .limits div:last-child { border-bottom: 0; }
+    .hero-actions .btn { flex: 1 1 auto; }
+    .status-panel { padding: 22px 18px 20px; }
+    .still-fig figcaption { flex-direction: column; gap: 2px; }
+    .ph-row { align-items: flex-start; }
+    .code-block pre { font-size: .74rem; padding: 14px; }
+    .table-wrap { border: 0; background: transparent; overflow-x: visible; }
+    table.cmd-table { display: block; min-width: 0; font-size: .92rem; }
+    .cmd-table thead { display: none; }
+    .cmd-table tbody, .cmd-table tr, .cmd-table td { display: block; width: 100%; }
+    .cmd-table tr {
+      border: 1px solid var(--line-soft);
+      background: rgba(11, 13, 18, 0.8);
+      margin-bottom: 10px;
+    }
+    .cmd-table tr:last-child { margin-bottom: 0; }
+    .cmd-table td { border-bottom: 0; padding: 12px 16px 0; }
+    .cmd-table td:first-child {
+      width: auto;
+      white-space: normal;
+      border-bottom: 1px dashed var(--line-soft);
+      padding-bottom: 9px;
+    }
+    .cmd-table td + td { padding-top: 9px; padding-bottom: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="NpcMemory home">
+      <img src="icon.png?v=4" alt="" width="36" height="36">
+      <span>NpcMemory</span>
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#setup">Setup</a>
+      <a href="#commands">Commands</a>
+      <a href="#status">Status</a>
+    </nav>
+    <a class="btn btn-small btn-primary" href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0" target="_blank" rel="noopener">Download v0.1.0</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot"></span>Paper plugin + npc-brain backend</span>
+        <h1>
+          <span class="line">NPCs that</span>
+          <span class="line gold">remember you</span>
+          <span class="grudge">(and hold a grudge)</span>
+        </h1>
+        <p class="lead">NpcMemory gives your Minecraft server's NPCs <strong>per-player memory that survives restarts</strong>. They remember your name, what you said and what you did to them. Hit one, and the whole village hears about it. No client mod, nothing for players to install.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#demo">Watch the 46 s demo</a>
+          <a class="btn" href="#how">See how it works</a>
+        </div>
+        <ul class="hero-meta" aria-label="Quick facts">
+          <li><b>Paper 26.3</b> / Java 25</li>
+          <li><b>SQLite</b> memory on your server</li>
+          <li><b>No</b> client mod</li>
+        </ul>
+      </div>
+      <div>
+        <div class="video-frame pixel-corners" id="demo">
+          <video controls playsinline preload="metadata" poster="screenshots/01-title-card.png" width="1280" height="720" aria-label="NpcMemory demo video: Bram remembers diamonds and a hit, the server restarts, and the guard Hana gossips about it">
+            <source src="../npc-memory-demo-v2.mp4?v=2" type="video/mp4">
+            Your browser cannot play the video here. <a href="../npc-memory-demo-v2.mp4?v=2">Open npc-memory-demo-v2.mp4</a>.
+          </video>
+        </div>
+        <p class="video-caption"><strong>46 seconds, real gameplay with original music and sound effects.</strong> Bram remembers the two diamonds and the hit. The server restarts. He still remembers both, and the guard Hana already heard what you did.</p>
+        <p class="video-caption">Short cuts: <a href="npc-memory-teaser.mp4?v=2">23 s teaser</a> &middot; <a href="npc-memory-vertical.mp4?v=2">9:16 vertical</a> &middot; <a href="npc-memory-demo-preview.gif">GIF preview</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">What it does</span>
+        <h2>NPCs with memory, opinions and a little gossip</h2>
+        <p>Walk within an NPC's radius and type in normal chat. The nearest NPC answers in character as <code>&lt;Bram&gt; text</code>, and remembers what happened the next time you come back.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-num">01 / MEMORY</div>
+          <h3>Per-player memory in local SQLite</h3>
+          <p>Every player gets their own history with every NPC. The plugin keeps the last 20 turns, then folds older chat into a rolling summary plus facts after 20 turns or 30 minutes idle. It all lives in <code>plugins/NpcMemory/memory.db</code> on your server.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">02 / RESTARTS</div>
+          <h3>Survives restarts</h3>
+          <p>On startup the plugin loads memory from disk. In the demo Bram remembers the two diamonds and the bruise after the server restarts, and brings both up without being reminded.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">03 / CONSEQUENCES</div>
+          <h3>Hit reactions and gossip</h3>
+          <p>Hit an NPC and it reacts in character and remembers the event ("Adam hit Bram"). Other NPCs hear about it through the shared world events list. In the demo, the guard Hana already knows what you did.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">04 / ACTIONS</div>
+          <h3>look_at and walk_to</h3>
+          <p>The model can ask for a whitelisted action. <code>look_at</code> turns the NPC toward the player. <code>walk_to</code> walks a few steps toward them, inside its talk radius and anchor chunk, then returns to its post. Everything else stays plain chat text.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">05 / PAPER PLUGIN</div>
+          <h3>No client mod, no player install</h3>
+          <p>One jar goes into <code>plugins/</code>. Players join with a normal Minecraft client, walk up to an NPC and talk in local chat. Replies are shown to players within 30 blocks. Right-click on an NPC does nothing in v0.1.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">06 / PRIVACY</div>
+          <h3>Memory never leaves your server</h3>
+          <p>Chat history, summaries and facts stay in your SQLite database. The backend holds the model key, license state and monthly line counters. It never stores chat, player names or personas.</p>
+        </article>
+      </div>
+
+      <div class="limits" aria-label="v0.1 guardrails">
+        <div><span class="mono-label">Rate limit</span><strong>5 lines/min per player</strong>Chat and hit reactions share the same budget.</div>
+        <div><span class="mono-label">Length caps</span><strong>300 in, 200 out</strong>Longer messages are rejected before any API call.</div>
+        <div><span class="mono-label">Failure mode</span><strong>Quiet, async, 8 s timeout</strong>One request in flight per player; the server keeps running.</div>
+        <div><span class="mono-label">Secrets</span><strong>No API key in the plugin</strong>Only a license key or the owner's own key travels.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">How it works</span>
+        <h2>Plugin, brain, model. Memory stays home.</h2>
+        <p>One code path for every tier: the plugin always calls <code>npc-brain</code> over HTTPS. The backend owns the provider credential and the counters, so the plugin jar never contains a model API key.</p>
+      </div>
+
+      <div class="flow" role="list" aria-label="Request flow">
+        <div class="flow-node" role="listitem">
+          <span class="node-tag">Your server</span>
+          <strong>NpcMemory plugin</strong>
+          <span>Java 25, Paper 26.3. Captures chat and hits, stores memory in SQLite, runs chat lines and actions on the main thread.</span>
+        </div>
+        <div class="flow-arrow" aria-hidden="true"><span>HTTPS</span><b>⇄</b></div>
+        <div class="flow-node" role="listitem">
+          <span class="node-tag">Backend</span>
+          <strong>npc-brain</strong>
+          <span>FastAPI service. Checks license or passes the owner key through, calls the model, meters lines. Stores counters only.</span>
+        </div>
+        <div class="flow-arrow" aria-hidden="true"><span>chat API</span><b>→</b></div>
+        <div class="flow-node" role="listitem">
+          <span class="node-tag">LLM provider</span>
+          <strong>Any compatible model</strong>
+          <span>OpenRouter, e-infra or any OpenAI-compatible <code>/chat/completions</code> endpoint, configured with <code>LLM_URL</code> and <code>LLM_API_KEY</code>.</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <article class="auth-card">
+          <h3>Hosted license key <span class="pill">pro_hosted</span></h3>
+          <p>The plugin sends <code>X-License-Key</code>. The backend uses its own provider key and meters one line per successful <code>/v1/chat</code> response against the license's monthly cap (15,000 lines/month on the pro_hosted tier). Summaries are not metered.</p>
+          <p>License keys look like <code>npc_...</code>, are stored sha256-hashed on the backend, and a bad key (401) disables NPC chat with one severe log line until <code>/npc reload</code>.</p>
+        </article>
+        <article class="auth-card">
+          <h3>Your own key <span class="pill">lite / BYO</span></h3>
+          <p>No license needed. The plugin sends <code>X-Owner-Key</code> and the backend passes it through for that one request. It is never stored, never logged and not metered.</p>
+          <p>Point the backend at any OpenAI-compatible endpoint in its <code>.env</code>. One provider key serves every NPC; the plugin itself only holds the <code>owner-key</code> you configure.</p>
+        </article>
+      </div>
+      <p class="note"><strong>Honest note:</strong> both credential modes exist in the v0.1 backend today. The public hosted backend URL, license store and self-serve checkout are not live yet, and plans or pricing are not announced. See <a href="#status">Status</a>.</p>
+    </div>
+  </section>
+
+  <!-- STILLS -->
+  <section class="section" id="demo-stills">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">From the demo</span>
+        <h2>Real Minecraft chat, not a mockup</h2>
+        <p>Stills taken straight from the demo video. Click any frame to open the full 1280x720 image.</p>
+      </div>
+      <div class="stills-grid">
+        <figure class="still-fig">
+          <a class="still" href="screenshots/02-bram-conversation-hit.png" target="_blank" rel="noopener">
+            <div class="still-frame"><img src="screenshots/02-bram-conversation-hit.png" alt="Bram the innkeeper in Minecraft chat: asked about two diamonds, he says he hid them under his mattress, then after a hit he snaps about hiding the diamonds for you." width="1280" height="720" loading="lazy"></div>
+          </a>
+          <figcaption><span class="ts">0:05 - 0:13</span><span>Two diamonds, one hit, and Bram's opinion of you.</span></figcaption>
+        </figure>
+        <figure class="still-fig">
+          <a class="still" href="screenshots/03-restart-card.png" target="_blank" rel="noopener">
+            <div class="still-frame"><img src="screenshots/03-restart-card.png" alt="Dark card between clips: server restarted (memory kept)." width="1280" height="720" loading="lazy"></div>
+          </a>
+          <figcaption><span class="ts">0:14 - 0:16</span><span>The server restarts. The memory does not.</span></figcaption>
+        </figure>
+        <figure class="still-fig">
+          <a class="still" href="screenshots/04-bram-remembers.png" target="_blank" rel="noopener">
+            <div class="still-frame"><img src="screenshots/04-bram-remembers.png" alt="After the restart, Bram says he remembers the bruise you left on his arm and the diamonds you forgot to pick up." width="1280" height="720" loading="lazy"></div>
+          </a>
+          <figcaption><span class="ts">0:21 - 0:25</span><span>After the restart: the bruise and the diamonds.</span></figcaption>
+        </figure>
+        <figure class="still-fig">
+          <a class="still" href="screenshots/05-hana-gossip.png" target="_blank" rel="noopener">
+            <div class="still-frame"><img src="screenshots/05-hana-gossip.png" alt="The guard Hana says she saw you strike Bram a minute ago and that her eyes are on you." width="1280" height="720" loading="lazy"></div>
+          </a>
+          <figcaption><span class="ts">0:37 - 0:41</span><span>Hana heard about the hit through shared world events.</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="section" id="setup">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Setup</span>
+        <h2>Three steps to an NPC that knows your players</h2>
+        <p>You need a Paper server on Paper 26.3 with Java 25 (also tested on Paper 26.1.2) and a reachable npc-brain backend.</p>
+      </div>
+      <div class="setup-grid">
+        <ol class="steps">
+          <li>
+            <h3>Drop in the jar</h3>
+            <p>Put <code>NpcMemory-0.1.0.jar</code> into your server's <code>plugins/</code> folder. It is shaded with sqlite-jdbc, so there is nothing else to install on the server.</p>
+          </li>
+          <li>
+            <h3>Edit config.yml</h3>
+            <p>Start once to generate <code>plugins/NpcMemory/config.yml</code>. Set <code>backend-url</code> and exactly one credential: <code>license-key</code> for hosted or <code>owner-key</code> for your own key. Add your NPCs and their coordinates.</p>
+          </li>
+          <li>
+            <h3>Reload and talk</h3>
+            <p>Run <code>/npc reload</code>. The NPC spawns when its chunk loads. Walk within its radius and talk in normal chat. Pick a spot on the ground: the NPC stands where you place it.</p>
+          </li>
+        </ol>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span>plugins/NpcMemory/config.yml</span>
+            <button class="copy-btn" type="button" data-copy="cfg">Copy</button>
+          </div>
+<pre id="cfg"><span class="c"># plugins/NpcMemory/config.yml</span>
+<span class="k">license-key</span>: <span class="s">""</span>            <span class="c"># hosted: your license key</span>
+<span class="k">owner-key</span>: <span class="s">""</span>              <span class="c"># own key: your OpenRouter-compatible key</span>
+<span class="k">backend-url</span>: <span class="s">"https://brain.example.com"</span>
+<span class="k">server-id</span>: <span class="s">""</span>              <span class="c"># auto-generated on first start</span>
+<span class="k">language</span>: auto
+<span class="k">cap-message</span>: <span class="s">"The NPC seems too tired to talk right now."</span>
+
+<span class="k">npcs</span>:
+  - <span class="k">id</span>: innkeeper
+    <span class="k">name</span>: Bram
+    <span class="k">persona</span>: <span class="s">"Grumpy innkeeper, secretly kind, hates being woken up."</span>
+    <span class="k">world</span>: world
+    <span class="k">x</span>: 100.5
+    <span class="k">y</span>: 64.0
+    <span class="k">z</span>: 200.5
+    <span class="k">radius</span>: 8.0</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMANDS -->
+  <section class="section" id="commands">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Commands</span>
+        <h2>Admin commands</h2>
+        <p>Permission <code>npcmemory.admin</code>, default op.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead>
+            <tr><th scope="col">Command</th><th scope="col">What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/npc reload</code></td>
+              <td>Re-read config.yml, reset auth state, respawn missing NPCs.</td>
+            </tr>
+            <tr>
+              <td><code>/npc list</code></td>
+              <td>List configured NPCs.</td>
+            </tr>
+            <tr>
+              <td><code>/npc status</code></td>
+              <td>Show backend URL, server-id, credentials state, cached license tier/usage and the chat disabled flag.</td>
+            </tr>
+            <tr>
+              <td><code>/npc say &lt;npcId&gt; &lt;message&gt;</code></td>
+              <td>Talk to an NPC without walking to it.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cmd-meta">Running a backend of your own? See the <a href="https://github.com/Ecologic3/npcmemory-backend" target="_blank" rel="noopener">npcmemory-backend README</a> for <code>LLM_URL</code>, <code>LLM_API_KEY</code> and license admin commands. The jar is on <a href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0" target="_blank" rel="noopener">GitHub Releases</a>; the public hosted backend is not live yet.</p>
+    </div>
+  </section>
+
+  <!-- STATUS -->
+  <section class="section" id="status">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Status</span>
+        <h2>Early build. Here is exactly where it stands.</h2>
+        <p>NpcMemory v0.1 is a working early build, not a finished product. No fake download pages, no invented availability.</p>
+      </div>
+      <div class="status-panel pixel-corners">
+        <div class="status-grid">
+          <div>
+            <h3>v0.1 early build - 19 Dec 2026</h3>
+            <ul class="check-list">
+              <li><strong>Build:</strong> <code>NpcMemory-0.1.0.jar</code>, early build. Config keys and behaviour may still change before a public release.</li>
+              <li><strong>Server:</strong> Paper 26.3 (compiled against paper-api <code>26.3.build.277-stable</code>), Java 25 minimum. Also built and tested on Paper 26.1.2.</li>
+              <li><strong>Verified in game:</strong> chat replies, hit reactions, gossip through shared world events, <code>look_at</code>, <code>walk_to</code>, memory across a server restart, license cache and <code>/npc reload</code>.</li>
+              <li><strong>Tests:</strong> backend (pytest) and plugin (JUnit) automated suites cover chat, memory, caps, auth, prompt injection and reply parsing. Moderation is off unless configured.</li>
+              <li><strong>Demo video:</strong> recorded in a real Minecraft client with the real plugin, real npc-brain backend and a real model. The Hana gossip shot was captured right after the main take with the same plugin and model.</li>
+            </ul>
+          </div>
+          <div class="placeholder-box">
+            <h3>Links</h3>
+            <p>v0.1 is a free early build. The jar is on GitHub Releases; the paid hosted backend and store are not live yet.</p>
+            <div class="placeholder-list">
+              <div class="ph-row"><span class="ph-label">Plugin download</span><a href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0" target="_blank" rel="noopener">GitHub Releases v0.1.0</a></div>
+              <div class="ph-row"><span class="ph-label">Demo page</span><a href="https://ecologic3.github.io/npcmemory-mc/" target="_blank" rel="noopener">ecologic3.github.io/npcmemory-mc</a></div>
+              <div class="ph-row"><span class="ph-label">Store / hosted licenses</span><span class="tag-soon">not live yet</span></div>
+            </div>
+            <p class="fine-print">Plans and pricing are not announced yet. The demo video on this page is <code>npc-memory-demo-v2.mp4</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="#top" aria-label="Back to top">
+      <img src="icon.png?v=4" alt="" width="36" height="36">
+      <span>NpcMemory</span>
+    </a>
+    <p>NPCs that remember you (and hold a grudge). Early build v0.1.</p>
+    <p class="fine-print">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.getElementById(btn.getAttribute('data-copy'));
+      if (!el) return;
+      var text = el.innerText;
+      function done(label) {
+        var old = btn.textContent;
+        btn.textContent = label;
+        setTimeout(function () { btn.textContent = old; }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { selectAndCopy(); });
+      } else {
+        selectAndCopy();
+      }
+      function selectAndCopy() {
+        try {
+          var range = document.createRange();
+          range.selectNodeContents(el);
+          var sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          done('Selected, press Ctrl+C');
+        } catch (e) {
+          done('Select and copy');
+        }
+      }
+    });
+  });
+</script>
+</body>
+</html>
