@@ -1,4 +1,4 @@
-# NpcMemory (mc-npc-plugin)
+# NpcMemory (npcmemory-mc)
 
 Server-side Paper plugin: NPCs that remember players. No client mod, no player install.
 The plugin talks to `npc-brain` (separate repo) for the model call; memory stays on the server
