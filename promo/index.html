@@ -713,7 +713,7 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow"><span class="dot"></span>Paper plugin + npc-brain backend</span>
+        <span class="eyebrow"><span class="dot"></span>Server-side Paper plugin &middot; Early build v0.1</span>
         <h1>
           <span class="line">NPCs that</span>
           <span class="line gold">remember you</span>
@@ -721,12 +721,12 @@
         </h1>
         <p class="lead">NpcMemory gives your Minecraft server's NPCs <strong>per-player memory that survives restarts</strong>. They remember your name, what you said and what you did to them. Hit one, and the whole village hears about it. No client mod, nothing for players to install.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#demo">Watch the 46 s demo</a>
-          <a class="btn" href="#how">See how it works</a>
+          <a class="btn btn-primary" href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1" target="_blank" rel="noopener">Download v0.1.1</a>
+          <a class="btn" href="#setup">Setup guide</a>
         </div>
         <ul class="hero-meta" aria-label="Quick facts">
-          <li><b>Paper 26.3</b> / Java 25</li>
-          <li><b>SQLite</b> memory on your server</li>
+          <li><b>Paper 26.1+</b> / Java 25</li>
+          <li><b>SQLite</b> local memory</li>
           <li><b>No</b> client mod</li>
         </ul>
       </div>
@@ -799,43 +799,42 @@
     <div class="wrap">
       <div class="section-head">
         <span class="kicker">How it works</span>
-        <h2>Plugin, brain, model. Memory stays home.</h2>
-        <p>One code path for every tier: the plugin always calls <code>npc-brain</code> over HTTPS. The backend owns the provider credential and the counters, so the plugin jar never contains a model API key.</p>
+        <h2>Plugin, backend, model. Memory stays home.</h2>
+        <p>The plugin runs on your Paper server and talks over HTTPS to a small companion backend. Your model API key stays on the backend, and player memory stays on your server.</p>
       </div>
 
       <div class="flow" role="list" aria-label="Request flow">
         <div class="flow-node" role="listitem">
           <span class="node-tag">Your server</span>
           <strong>NpcMemory plugin</strong>
-          <span>Java 25, Paper 26.3. Captures chat and hits, stores memory in SQLite, runs chat lines and actions on the main thread.</span>
+          <span>Paper 26.1.2+ (Java 25). Reads nearby chat and hits, saves memory in local SQLite, and runs replies and actions on the main thread.</span>
         </div>
         <div class="flow-arrow" aria-hidden="true"><span>HTTPS</span><b>⇄</b></div>
         <div class="flow-node" role="listitem">
           <span class="node-tag">Backend</span>
-          <strong>npc-brain</strong>
-          <span>FastAPI service. Checks license or passes the owner key through, calls the model, meters lines. Stores counters only.</span>
+          <strong>Companion backend</strong>
+          <span>Lightweight open-source Python service you can self-host today. Holds the model key, handles rate limits and cleanup, and stores no chat or player data.</span>
         </div>
         <div class="flow-arrow" aria-hidden="true"><span>chat API</span><b>→</b></div>
         <div class="flow-node" role="listitem">
-          <span class="node-tag">LLM provider</span>
-          <strong>Any compatible model</strong>
-          <span>OpenRouter, e-infra or any OpenAI-compatible <code>/chat/completions</code> endpoint, configured with <code>LLM_URL</code> and <code>LLM_API_KEY</code>.</span>
+          <span class="node-tag">AI provider</span>
+          <strong>Any OpenAI-compatible API</strong>
+          <span>Works with OpenRouter or any OpenAI-compatible chat completions provider. Pick your own model and spend limit.</span>
         </div>
       </div>
 
       <div class="two-col">
         <article class="auth-card">
-          <h3>Hosted license key <span class="pill">pro_hosted</span></h3>
-          <p>The plugin sends <code>X-License-Key</code>. The backend uses its own provider key and meters one line per successful <code>/v1/chat</code> response against the license's monthly cap (15,000 lines/month on the pro_hosted tier). Summaries are not metered.</p>
-          <p>License keys look like <code>npc_...</code>, are stored sha256-hashed on the backend, and a bad key (401) disables NPC chat with one severe log line until <code>/npc reload</code>.</p>
+          <h3>Self-host with your own key <span class="pill">Available now</span></h3>
+          <p>Run the open-source <a href="https://github.com/Ecologic3/npcmemory-backend" target="_blank" rel="noopener">companion backend</a> (AGPL-3.0) with your own OpenRouter or OpenAI-compatible key. No license needed, no per-line markup, and your key is never stored or logged.</p>
+          <p>Chat history, summaries and facts stay in local SQLite on your Minecraft server.</p>
         </article>
         <article class="auth-card">
-          <h3>Your own key <span class="pill">lite / BYO</span></h3>
-          <p>No license needed. The plugin sends <code>X-Owner-Key</code> and the backend passes it through for that one request. It is never stored, never logged and not metered.</p>
-          <p>Point the backend at any OpenAI-compatible endpoint in its <code>.env</code>. One provider key serves every NPC; the plugin itself only holds the <code>owner-key</code> you configure.</p>
+          <h3>Hosted backend <span class="pill">Planned</span></h3>
+          <p>For server owners who do not want to run a backend or manage an AI provider account. Plug in one key for a monthly line allowance with no extra service to maintain.</p>
+          <p>Not live yet: plans, pricing and the hosted URL are not announced while v0.1 is in early testing.</p>
         </article>
       </div>
-      <p class="note"><strong>Honest note:</strong> both credential modes exist in the v0.1 backend today. The public hosted backend URL, license store and self-serve checkout are not live yet, and plans or pricing are not announced. See <a href="#status">Status</a>.</p>
     </div>
   </section>
 
@@ -882,17 +881,17 @@
       <div class="section-head">
         <span class="kicker">Setup</span>
         <h2>Three steps to an NPC that knows your players</h2>
-        <p>You need a Paper server on Paper 26.3 with Java 25 (also tested on Paper 26.1.2) and a reachable npc-brain backend.</p>
+        <p>You need a Paper server on Paper 26.1.2 or 26.3+ with Java 25 and a reachable <a href="https://github.com/Ecologic3/npcmemory-backend" target="_blank" rel="noopener">NpcMemory backend</a>.</p>
       </div>
       <div class="setup-grid">
         <ol class="steps">
           <li>
             <h3>Drop in the jar</h3>
-            <p>Put <code>NpcMemory-0.1.1.jar</code> into your server's <code>plugins/</code> folder. Paper already bundles sqlite-jdbc, so there is nothing else to install on the server.</p>
+            <p>Put <code>NpcMemory-0.1.1.jar</code> (62 KB) into your server's <code>plugins/</code> folder. Paper already bundles sqlite-jdbc, so there is nothing else to install on the server.</p>
           </li>
           <li>
             <h3>Edit config.yml</h3>
-            <p>Start once to generate <code>plugins/NpcMemory/config.yml</code>. Set <code>backend-url</code> and exactly one credential: <code>license-key</code> for hosted or <code>owner-key</code> for your own key. Add your NPCs and their coordinates.</p>
+            <p>Start once to generate <code>plugins/NpcMemory/config.yml</code>. Set <code>backend-url</code> and your <code>owner-key</code> (or a hosted <code>license-key</code> once hosted keys launch). Add your NPCs and coordinates.</p>
           </li>
           <li>
             <h3>Reload and talk</h3>
@@ -959,7 +958,7 @@
           </tbody>
         </table>
       </div>
-      <p class="cmd-meta">Running a backend of your own? See the <a href="https://github.com/Ecologic3/npcmemory-backend" target="_blank" rel="noopener">npcmemory-backend README</a> for <code>LLM_URL</code>, <code>LLM_API_KEY</code> and license admin commands. The jar is on <a href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1" target="_blank" rel="noopener">GitHub Releases</a>; the public hosted backend is not live yet.</p>
+      <p class="cmd-meta">Self-hosting the backend? See the <a href="https://github.com/Ecologic3/npcmemory-backend" target="_blank" rel="noopener">npcmemory-backend README</a> for setup instructions. The plugin jar is on <a href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1" target="_blank" rel="noopener">GitHub Releases</a>; the public hosted backend is not live yet.</p>
     </div>
   </section>
 
@@ -974,22 +973,23 @@
       <div class="status-panel pixel-corners">
         <div class="status-grid">
           <div>
-            <h3>v0.1 early build - 19 Dec 2026</h3>
+            <h3>v0.1.1 early build - 25 Dec 2026</h3>
             <ul class="check-list">
-              <li><strong>Build:</strong> <code>NpcMemory-0.1.1.jar</code>, early build. Config keys and behaviour may still change before a public release.</li>
-              <li><strong>Server:</strong> Paper 26.3 (compiled against paper-api <code>26.3.build.277-stable</code>), Java 25 minimum. Also built and tested on Paper 26.1.2.</li>
+              <li><strong>Build:</strong> <code>NpcMemory-0.1.1.jar</code> (62 KB, GPL-3.0). Companion backend v0.1.2 (AGPL-3.0). Config keys and behaviour may still change before v1.0.</li>
+              <li><strong>Server:</strong> Paper 26.1.2 and Paper 26.3+ (<code>api-version: '26.1'</code>), Java 25 minimum.</li>
               <li><strong>Verified in game:</strong> chat replies, hit reactions, gossip through shared world events, <code>look_at</code>, <code>walk_to</code>, memory across a server restart, license cache and <code>/npc reload</code>.</li>
-              <li><strong>Tests:</strong> backend (pytest) and plugin (JUnit) automated suites cover chat, memory, caps, auth, prompt injection and reply parsing. Moderation is off unless configured.</li>
-              <li><strong>Demo video:</strong> recorded in a real Minecraft client with the real plugin, real npc-brain backend and a real model. The Hana gossip shot was captured right after the main take with the same plugin and model.</li>
+              <li><strong>Tests:</strong> 23 plugin JUnit tests and 80 backend pytest tests covering chat, memory, caps, auth, prompt injection and reply parsing, plus live Paper 26.1.2 and 26.3 smoke tests.</li>
+              <li><strong>Demo video:</strong> recorded in a real Minecraft client with the real plugin, real backend and a real model. The Hana gossip shot was captured right after the main take with the same plugin and model.</li>
             </ul>
           </div>
           <div class="placeholder-box">
             <h3>Links</h3>
-            <p>v0.1 is a free early build. The jar is on GitHub Releases; the paid hosted backend and store are not live yet.</p>
+            <p>v0.1.1 is a free, open-source early build. Self-host today; hosted backend and store are not live yet.</p>
             <div class="placeholder-list">
               <div class="ph-row"><span class="ph-label">Plugin download</span><a href="https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1" target="_blank" rel="noopener">GitHub Releases v0.1.1</a></div>
-              <div class="ph-row"><span class="ph-label">Demo page</span><a href="https://ecologic3.github.io/npcmemory-mc/" target="_blank" rel="noopener">ecologic3.github.io/npcmemory-mc</a></div>
-              <div class="ph-row"><span class="ph-label">Store / hosted licenses</span><span class="tag-soon">not live yet</span></div>
+              <div class="ph-row"><span class="ph-label">Plugin source (GPL-3.0)</span><a href="https://github.com/Ecologic3/npcmemory-mc" target="_blank" rel="noopener">Ecologic3/npcmemory-mc</a></div>
+              <div class="ph-row"><span class="ph-label">Backend source (AGPL-3.0)</span><a href="https://github.com/Ecologic3/npcmemory-backend" target="_blank" rel="noopener">Ecologic3/npcmemory-backend</a></div>
+              <div class="ph-row"><span class="ph-label">Hosted backend / store</span><span class="tag-soon">not live yet</span></div>
             </div>
             <p class="fine-print">Plans and pricing are not announced yet. The demo video on this page is <code>npc-memory-demo-v2.mp4</code>.</p>
           </div>

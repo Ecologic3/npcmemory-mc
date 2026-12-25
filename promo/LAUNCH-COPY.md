@@ -32,12 +32,14 @@ Bram remembers two diamonds and a hit, the server restarts, and he still brings 
 the guard Hana gossips about the hit through shared world events.
 
 Memory is stored on your server in SQLite (`plugins/NpcMemory/memory.db`). The plugin calls a
-small backend (`npcmemory-backend`, service name `npc-brain`) that holds the model key and talks to any OpenAI-compatible
-endpoint; the backend never stores chat, player names or personas.
+small open-source companion backend (`npcmemory-backend`, AGPL-3.0) that holds your model API
+key and talks to OpenRouter or any OpenAI-compatible endpoint; the backend never stores chat,
+player names or personas.
 
-Early build v0.1: Paper 26.3, Java 25 (also built and tested on Paper 26.1.2). It does
-per-player memory, hit reactions, gossip and `look_at` / `walk_to` actions. There is no store
-or public hosted backend yet, so feedback and a few trial servers are what I need right now.
+Early build v0.1.1 (GPL-3.0): Paper 26.1.2 / 26.3+, Java 25, 62 KB jar. It does per-player
+memory, hit reactions, gossip and `look_at` / `walk_to` actions. Self-host with your own key
+today; there is no store or public hosted backend yet, so feedback and a few trial servers are
+what I need right now.
 
 Demo: https://ecologic3.github.io/npcmemory-mc/
 Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
@@ -81,16 +83,12 @@ Right-click on an NPC does nothing in v0.1. All talk happens in chat.
 
 ### How it works
 
-Plugin (Java 25, Paper 26.3) <-> HTTPS <-> npc-brain (FastAPI) <-> any OpenAI-compatible
-`/chat/completions` endpoint (OpenRouter, e-infra, and so on).
+Plugin (Java 25, Paper 26.1.2 / 26.3+) <-> HTTPS <-> companion backend (FastAPI, AGPL-3.0) <->
+OpenRouter or any OpenAI-compatible `/chat/completions` endpoint.
 
-The plugin holds no model API key. It uses one of two credential modes:
-
-- **Hosted license key** (`X-License-Key`): the backend uses its own provider key and meters one
-  line per successful `/v1/chat` response against the license's monthly cap (15,000 lines per
-  month on `pro_hosted`; summaries are not metered).
-- **Your own key** (`X-Owner-Key`): no license needed; the backend passes the owner key through
-  for that one request, never stores or logs it, and does not meter it.
+The plugin holds no model API key. You can self-host the backend with your own provider key
+today (no license needed, never stored or logged), or plug in a hosted license key once the
+hosted tier launches.
 
 Memory stays on the customer's server. The backend stores only license state (hashed keys and
 monthly line counters); it never stores chat, player names, personas or server ids.
@@ -99,7 +97,7 @@ monthly line counters); it never stores chat, player names, personas or server i
 
 - Paper 26.1.2 / 26.3 (`api-version: '26.1'`, compiled against `paper-api:26.3.build.277-stable`),
   Java 25.
-- A reachable npc-brain backend. The public hosted backend URL is not live yet.
+- A reachable `npcmemory-backend` instance (self-hosted today; public hosted backend is not live yet).
 
 ### Status (19 Dec 2026)
 
@@ -128,7 +126,7 @@ Prices, availability and the store are not announced yet.
 ### Short description
 
 NpcMemory gives your Paper server's NPCs per-player memory in local SQLite. They survive
-restarts, react to hits, gossip and act. No client mod. Paper 26.3, Java 25. Early build v0.1.
+restarts, react to hits, gossip and act. No client mod. Paper 26.1.2 / 26.3+, Java 25. GPL-3.0.
 
 ### Long description
 
@@ -158,13 +156,11 @@ remember. No client mod and nothing for players to install.
 
 ## How it works
 
-`NpcMemory plugin` (Java 25, Paper 26.3) <-> HTTPS <-> `npc-brain` (FastAPI backend) <->
-any OpenAI-compatible `/chat/completions` endpoint.
+`NpcMemory plugin` (Java 25, Paper 26.1.2 / 26.3+, GPL-3.0) <-> HTTPS <-> `npcmemory-backend`
+(Python, AGPL-3.0) <-> OpenRouter or any OpenAI-compatible `/chat/completions` endpoint.
 
-The backend runs with a hosted license key (metered, `pro_hosted`) or with the server owner's
-own key (`X-Owner-Key`, passed through per request, never stored or logged, not metered). The
-plugin itself never contains a model API key. Any OpenAI-compatible provider works by setting
-`LLM_URL` and `LLM_API_KEY` in the backend's `.env`.
+Self-host the backend with your own provider key today (passed through per request, never
+stored or logged). The plugin jar itself never contains a model API key.
 
 ## Commands
 
@@ -179,7 +175,7 @@ Permission `npcmemory.admin`, default op.
 
 - Paper 26.1.2 / 26.3 (`api-version: '26.1'`, built against `paper-api 26.3.build.277-stable`),
   Java 25.
-- A reachable `npc-brain` backend. The public hosted backend is not live yet.
+- A reachable `npcmemory-backend` instance (self-hosted today; public hosted backend is not live yet).
 
 ## Status
 
@@ -209,7 +205,7 @@ memory on your server. Early build v0.1. Demo: https://ecologic3.github.io/npcme
 - Hit reactions + gossip through shared world events
 - `look_at` / `walk_to` actions
 - Paper plugin, no client mod
-- Paper 26.3 / Java 25 (tested on 26.1.2 too)
+- Paper 26.1.2 / 26.3+ / Java 25 (GPL-3.0, 62 KB jar)
 
 46 s demo, real Minecraft client and real model: https://ecologic3.github.io/npcmemory-mc/
 Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
