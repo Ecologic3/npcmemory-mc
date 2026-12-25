@@ -122,4 +122,13 @@ class NpcConfigTest {
         assertNull(cfg.nearestNpc(new Location(world, 3.0, 64.0, 0.0)));
         assertNull(cfg.nearestNpc(new Location(namedWorld("nether"), 0.0, 64.0, 0.0)));
     }
+
+    @Test
+    void clampsMaxReplyCharsToBackendTurnLimit() {
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("max-reply-chars", 1000);
+        NpcConfig cfg = NpcConfig.fromConfig(c, LOG, () -> {
+        });
+        assertEquals(500, cfg.maxReplyChars());
+    }
 }

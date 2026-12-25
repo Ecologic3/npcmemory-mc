@@ -12,13 +12,13 @@ Contract, audit notes, deploy guide and release plan are in the NpcMemory releas
 Needs JDK 25 and Maven.
 
 ```sh
-mvn -q test           # 21 JUnit tests (parser, config, rate limiter, SQLite memory, brain responses)
-mvn -q package        # -> target/NpcMemory-0.1.0.jar (shaded, includes sqlite-jdbc)
+mvn -q test           # JUnit tests (parser, config, rate limiter, SQLite memory, brain responses)
+mvn -q package        # -> target/NpcMemory-0.1.0.jar (uses Paper's bundled sqlite-jdbc)
 ```
 
-Paper API: `io.papermc.paper:paper-api:26.3.build.277-stable`, `api-version: '26.3'`.
+Paper API: `io.papermc.paper:paper-api:26.3.build.277-stable`, `api-version: '26.1'`.
 Package: `dev.npcmemory.plugin` (Maven group `dev.npcmemory`). Brand: NpcMemory.
-Also compiles and runs against Paper 26.1.2 (see Dev test server below).
+Runs on Paper 26.1.2 and Paper 26.3 (see Dev test server below).
 
 ## Install
 
@@ -43,7 +43,7 @@ npcs:
 3. `/npc reload` (or restart). The NPC spawns when its chunk is loaded.
 
 Config options: `cap-message`, `max-message-chars` (clamped 50..300), `max-reply-chars`
-(clamped 20..1000); `radius` clamps 1..64. `server-id` is generated on first start. Duplicate
+(clamped 20..500); `radius` clamps 1..64. `server-id` is generated on first start. Duplicate
 NPC ids are ignored with a warning; world coords should be on the ground. `backend-url` must be
 `https://` in production.
 

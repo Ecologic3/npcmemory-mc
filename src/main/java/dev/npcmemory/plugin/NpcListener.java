@@ -5,7 +5,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 
 /** Keeps NPCs alive, unkillable and quiet, and turns hits into conversation events. */
@@ -30,6 +32,20 @@ public final class NpcListener implements Listener {
         if (event instanceof EntityDamageByEntityEvent byEntity
                 && byEntity.getDamager() instanceof Player player) {
             plugin.chatService().onHit(player, npcId);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTransform(EntityTransformEvent event) {
+        if (plugin.registry().npcIdOf(event.getEntity()) != null) {
+            event.setCancelled(true); // no lightning -> witch or zombie conversion
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onVehicleEnter(VehicleEnterEvent event) {
+        if (plugin.registry().npcIdOf(event.getEntered()) != null) {
+            event.setCancelled(true); // no boat or minecart kidnapping
         }
     }
 

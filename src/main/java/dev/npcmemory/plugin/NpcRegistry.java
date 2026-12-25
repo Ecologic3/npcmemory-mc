@@ -42,8 +42,9 @@ public final class NpcRegistry {
     }
 
     public void ensureInChunk(Chunk chunk) {
-        // A config change only removes loaded entities on /npc reload. Clean up stale tagged
-        // entities when their old chunk finally loads, so moved or removed NPCs never duplicate.
+        // A config change only removes loaded entities on /npc reload. Clean up stale or
+        // duplicate tagged entities when their chunk loads, so moved/removed NPCs never duplicate.
+        java.util.Set<String> kept = new java.util.HashSet<>();
         for (Entity e : java.util.List.copyOf(java.util.Arrays.asList(chunk.getEntities()))) {
             String npcId = npcIdOf(e);
             if (npcId == null) continue;
@@ -52,10 +53,14 @@ public final class NpcRegistry {
                     && def.world().equals(chunk.getWorld().getName())
                     && chunkX(def) == chunk.getX()
                     && chunkZ(def) == chunk.getZ();
-            if (!belongsHere) {
+            if (!belongsHere || !kept.add(npcId)) {
                 e.remove();
-                entities.remove(npcId);
-                plugin.getLogger().info("Removed stale NPC entity " + npcId + " from an old location");
+                if (!belongsHere) {
+                    entities.remove(npcId);
+                    plugin.getLogger().info("Removed stale NPC entity " + npcId + " from an old location");
+                } else {
+                    plugin.getLogger().info("Removed duplicate NPC entity " + npcId + " in anchor chunk");
+                }
             }
         }
         for (NpcDef def : plugin.npcConfig().npcs()) {
@@ -123,11 +128,13 @@ public final class NpcRegistry {
         }
         if (e instanceof Villager v) {
             v.setCustomNameVisible(true);
+            Bukkit.getMobGoals().removeAllGoals(v);
             boolean moving = plugin.actions() != null && plugin.actions().isMoving(def.id());
             if (!moving) {
                 v.getPathfinder().stopPathfinding();
                 v.setAI(false);
             }
+            v.setCanPickupItems(false);
             v.setSilent(true);
             v.setPersistent(true);
             v.setRemoveWhenFarAway(false);

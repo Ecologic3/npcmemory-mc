@@ -101,7 +101,7 @@ public final class NpcConfig {
                 backendUrl,
                 capMessage,
                 Math.min(300, Math.max(50, c.getInt("max-message-chars", 300))),
-                Math.min(1000, Math.max(20, c.getInt("max-reply-chars", 200))),
+                Math.min(500, Math.max(20, c.getInt("max-reply-chars", 200))),
                 List.copyOf(npcs)
         );
     }

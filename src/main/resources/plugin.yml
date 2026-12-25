@@ -1,7 +1,7 @@
 name: NpcMemory
 version: 0.1.0
 main: dev.npcmemory.plugin.NpcPlugin
-api-version: '26.3'
+api-version: '26.1'
 description: AI NPCs that remember players.
 author: Adam
 commands:

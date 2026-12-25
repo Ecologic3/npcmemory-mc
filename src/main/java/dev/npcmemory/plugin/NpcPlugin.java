@@ -61,6 +61,9 @@ public final class NpcPlugin extends JavaPlugin {
         if (actions != null) {
             actions.cancelAll();
         }
+        if (brain != null) {
+            brain.close();
+        }
         if (memory != null) {
             memory.close();
         }

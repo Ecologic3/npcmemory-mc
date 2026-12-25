@@ -66,4 +66,14 @@ class BrainClientTest {
         assertEquals(a, b);
         assertTrue(a.matches("[0-9a-f]{16}"));
     }
+
+    @Test
+    void mergeFactsPreservesExistingWhenSummaryOmitsFacts() {
+        List<String> existing = List.of("Adam gave me two diamonds", "Adam hit me");
+        assertEquals(existing, ChatService.mergeFacts(existing, List.of()));
+        assertEquals(existing, ChatService.mergeFacts(existing, null));
+        List<String> updated = List.of("Adam apologized");
+        assertEquals(updated, ChatService.mergeFacts(existing, updated));
+        assertEquals(List.of(), ChatService.mergeFacts(null, List.of()));
+    }
 }

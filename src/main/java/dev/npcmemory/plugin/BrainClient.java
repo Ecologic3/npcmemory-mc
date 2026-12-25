@@ -43,6 +43,10 @@ public final class BrainClient {
                 .build();
     }
 
+    public void close() {
+        http.close();
+    }
+
     public CompletableFuture<ChatResult> chat(JsonObject body) {
         return send("/v1/chat", body)
                 .handle((resp, err) -> err != null ? new ChatResult(-1, null, null, -1) : parseChat(resp));

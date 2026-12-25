@@ -36,6 +36,7 @@ public final class ChatService {
     private static final long IDLE_MILLIS = 30L * 60_000L;
     private static final long IDLE_RETRY_MILLIS = 10L * 60_000L;
     private static final long LICENSE_TTL_MILLIS = 60L * 60_000L;
+    private static final int MAX_TRACKED_KEYS = 4096;
 
     /** Safe snapshot of player state taken on the main thread. */
     private record PlayerSnapshot(UUID id, String name, String timeOfDay, String biome) {
@@ -138,8 +139,11 @@ public final class ChatService {
         if (!player.isOnline()) return;
         NpcDef npc = plugin.npcConfig().byId(npcId);
         if (npc == null) return;
-        if (!plugin.playerLimiter().allow(player.getUniqueId().toString())) return;
         if (!inFlight.add(player.getUniqueId())) return;
+        if (!plugin.playerLimiter().allow(player.getUniqueId().toString())) {
+            inFlight.remove(player.getUniqueId());
+            return;
+        }
         PlayerSnapshot snap = snapshot(player);
         try {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
@@ -161,8 +165,11 @@ public final class ChatService {
                     + plugin.npcConfig().maxMessageChars() + " characters)."));
             return;
         }
-        if (!plugin.playerLimiter().allow(player.getUniqueId().toString())) return;
         if (!inFlight.add(player.getUniqueId())) return;
+        if (!plugin.playerLimiter().allow(player.getUniqueId().toString())) {
+            inFlight.remove(player.getUniqueId());
+            return;
+        }
         PlayerSnapshot snap = snapshot(player);
         try {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> send(player, snap, npc, text, null));
@@ -283,6 +290,10 @@ public final class ChatService {
                 long now = System.currentTimeMillis();
                 Long last = capNotice.get(pid);
                 if (last == null || now - last > CAP_NOTICE_MILLIS) {
+                    if (capNotice.size() >= MAX_TRACKED_KEYS) {
+                        capNotice.entrySet().removeIf(e -> now - e.getValue() > CAP_NOTICE_MILLIS);
+                        if (capNotice.size() >= MAX_TRACKED_KEYS) capNotice.clear();
+                    }
                     capNotice.put(pid, now);
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         if (player.isOnline()) {
@@ -367,7 +378,7 @@ public final class ChatService {
             if (err == null && res != null && res.status() == 200
                     && res.summary() != null && !res.summary().isBlank()) {
                 idleRetryAfter.remove(key);
-                mem.setMemory(pid, npc.id(), res.summary(), res.facts());
+                mem.setMemory(pid, npc.id(), res.summary(), mergeFacts(rec.facts(), res.facts()));
                 mem.deleteTurns(turns.stream().map(MemoryStore.Turn::id).toList());
             } else {
                 if (res != null && res.status() == 401) {
@@ -395,9 +406,21 @@ public final class ChatService {
                     pair.playerUuid(), npc.id(), SUMMARY_BATCH);
             if (turns.isEmpty()) continue;
             // If summarisation keeps failing, retry every 10 minutes instead of every minute.
+            if (idleRetryAfter.size() >= MAX_TRACKED_KEYS) {
+                idleRetryAfter.entrySet().removeIf(e -> now >= e.getValue());
+                if (idleRetryAfter.size() >= MAX_TRACKED_KEYS) idleRetryAfter.clear();
+            }
             idleRetryAfter.put(key, now + IDLE_RETRY_MILLIS);
             summarize(pair.playerUuid(), npc, pair.playerName(), turns);
         }
+    }
+
+    /** Keep existing facts if the model omitted the FACTS section on a summary pass. */
+    static List<String> mergeFacts(List<String> existing, List<String> updated) {
+        if (updated != null && !updated.isEmpty()) {
+            return updated;
+        }
+        return existing == null ? List.of() : existing;
     }
 
     // --- logging --------------------------------------------------------------
