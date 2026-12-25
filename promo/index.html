@@ -6,9 +6,15 @@
 <title>NpcMemory - NPCs that remember you (and hold a grudge)</title>
 <meta name="description" content="NpcMemory is a server-side Paper plugin that gives Minecraft NPCs per-player memory in local SQLite. They survive restarts, react to hits, gossip and act. No client mod. Early build v0.1.">
 <meta name="theme-color" content="#08090c">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ecologic3.github.io/npcmemory-mc/">
 <meta property="og:title" content="NpcMemory - NPCs that remember you (and hold a grudge)">
 <meta property="og:description" content="AI NPCs for any Paper server. Per-player memory in local SQLite, hit reactions, gossip, no client mod. Early build v0.1.">
-<meta property="og:image" content="social-card.png">
+<meta property="og:image" content="https://ecologic3.github.io/npcmemory-mc/promo/social-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NpcMemory - NPCs that remember you (and hold a grudge)">
+<meta name="twitter:description" content="AI NPCs for any Paper server. Per-player memory in local SQLite, hit reactions, gossip, no client mod. Early build v0.1.">
+<meta name="twitter:image" content="https://ecologic3.github.io/npcmemory-mc/promo/social-card.png">
 <link rel="icon" type="image/png" href="icon.png?v=4">
 <style>
   :root {
@@ -882,7 +888,7 @@
         <ol class="steps">
           <li>
             <h3>Drop in the jar</h3>
-            <p>Put <code>NpcMemory-0.1.0.jar</code> into your server's <code>plugins/</code> folder. It is shaded with sqlite-jdbc, so there is nothing else to install on the server.</p>
+            <p>Put <code>NpcMemory-0.1.0.jar</code> into your server's <code>plugins/</code> folder. Paper already bundles sqlite-jdbc, so there is nothing else to install on the server.</p>
           </li>
           <li>
             <h3>Edit config.yml</h3>
@@ -904,7 +910,6 @@
 <span class="k">owner-key</span>: <span class="s">""</span>              <span class="c"># own key: your OpenRouter-compatible key</span>
 <span class="k">backend-url</span>: <span class="s">"https://brain.example.com"</span>
 <span class="k">server-id</span>: <span class="s">""</span>              <span class="c"># auto-generated on first start</span>
-<span class="k">language</span>: auto
 <span class="k">cap-message</span>: <span class="s">"The NPC seems too tired to talk right now."</span>
 
 <span class="k">npcs</span>:

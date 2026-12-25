@@ -97,8 +97,8 @@ monthly line counters); it never stores chat, player names, personas or server i
 
 ### Requirements
 
-- Paper 26.3 (compiled against `paper-api:26.3.build.277-stable`, `api-version: '26.3'`), Java 25.
-  Also built and tested on Paper 26.1.2.
+- Paper 26.1.2 / 26.3 (`api-version: '26.1'`, compiled against `paper-api:26.3.build.277-stable`),
+  Java 25.
 - A reachable npc-brain backend. The public hosted backend URL is not live yet.
 
 ### Status (19 Dec 2026)
@@ -177,8 +177,8 @@ Permission `npcmemory.admin`, default op.
 
 ## Requirements
 
-- Paper 26.3 (built against `paper-api 26.3.build.277-stable`, `api-version: '26.3'`), Java 25.
-  Also built and tested on Paper 26.1.2.
+- Paper 26.1.2 / 26.3 (`api-version: '26.1'`, built against `paper-api 26.3.build.277-stable`),
+  Java 25.
 - A reachable `npc-brain` backend. The public hosted backend is not live yet.
 
 ## Status
@@ -221,8 +221,8 @@ NPCs that remember you (and hold a grudge).
 
 46 s demo, real Minecraft client, real plugin, real model: https://ecologic3.github.io/npcmemory-mc/
 
-Paper plugin. Memory lives in local SQLite on your server. No client mod. Early build v0.1,
-download and store links are coming soon.
+Paper plugin. Memory lives in local SQLite on your server. No client mod. Early build v0.1:
+https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
 
 ---
 
