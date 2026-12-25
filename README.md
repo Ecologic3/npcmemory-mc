@@ -12,8 +12,8 @@ Contract, audit notes, deploy guide and release plan are in the NpcMemory releas
 Needs JDK 25 and Maven.
 
 ```sh
-mvn -q test           # JUnit tests (parser, config, rate limiter, SQLite memory, brain responses)
-mvn -q package        # -> target/NpcMemory-0.1.0.jar (uses Paper's bundled sqlite-jdbc)
+mvn -q test           # 23 JUnit tests (parser, config, rate limiter, SQLite memory, brain responses)
+mvn -q package        # -> target/NpcMemory-0.1.1.jar (uses Paper's bundled sqlite-jdbc)
 ```
 
 Paper API: `io.papermc.paper:paper-api:26.3.build.277-stable`, `api-version: '26.1'`.
@@ -22,7 +22,7 @@ Runs on Paper 26.1.2 and Paper 26.3 (see Dev test server below).
 
 ## Install
 
-1. Drop `NpcMemory-0.1.0.jar` into `plugins/`.
+1. Drop `NpcMemory-0.1.1.jar` into `plugins/`.
 2. Start once, then edit `plugins/NpcMemory/config.yml`:
 
 ```yaml
@@ -119,3 +119,7 @@ license cache, cap/401 lockout, summarize, reload, restart persistence).
 - Villagers only. The original spec mentioned optional Citizens player-type NPCs; not
   implemented in v0.1.
 - No per-NPC skins, trading, schedules or quests yet.
+
+## License
+
+GPL-3.0 (see `LICENSE`).
