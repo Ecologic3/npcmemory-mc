@@ -8,7 +8,7 @@ Links are live as of 19 Dec 2026:
 
 - Demo page (with video): https://ecologic3.github.io/npcmemory-mc/
 - Direct video: https://ecologic3.github.io/npcmemory-mc/npc-memory-demo-v2.mp4
-- Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
+- Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
 - Backend source: https://github.com/Ecologic3/npcmemory-backend
 - Store / hosted backend: not live yet. v0.1 is a free early build.
 
@@ -40,7 +40,7 @@ per-player memory, hit reactions, gossip and `look_at` / `walk_to` actions. Ther
 or public hosted backend yet, so feedback and a few trial servers are what I need right now.
 
 Demo: https://ecologic3.github.io/npcmemory-mc/
-Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
+Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
 
 Would you run this on your server?
 
@@ -109,7 +109,7 @@ server restart, license caching and `/npc reload` were verified in game on Paper
 prompt injection, timeout budgets and reply parsing.
 
 - Demo: https://ecologic3.github.io/npcmemory-mc/
-- Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
+- Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
 - Store / hosted license keys: not live yet (v0.1 is free early access)
 
 ### Planned tiers (not live yet)
@@ -188,7 +188,7 @@ v0.1 early build, 19 Dec 2026. Chat, hit reactions, gossip, actions, memory acro
 behaviour may still change before a public release. Right-click on an NPC does nothing in v0.1.
 
 Demo: https://ecologic3.github.io/npcmemory-mc/
-Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
+Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
 Store / hosted licenses: not live yet (v0.1 is free early access)
 
 ---
@@ -212,7 +212,7 @@ memory on your server. Early build v0.1. Demo: https://ecologic3.github.io/npcme
 - Paper 26.3 / Java 25 (tested on 26.1.2 too)
 
 46 s demo, real Minecraft client and real model: https://ecologic3.github.io/npcmemory-mc/
-Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
+Download: https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
 Still rough and changing; feedback welcome.
 
 ### 3. X / Twitter (short teaser)
@@ -222,7 +222,7 @@ NPCs that remember you (and hold a grudge).
 46 s demo, real Minecraft client, real plugin, real model: https://ecologic3.github.io/npcmemory-mc/
 
 Paper plugin. Memory lives in local SQLite on your server. No client mod. Early build v0.1:
-https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.0
+https://github.com/Ecologic3/npcmemory-mc/releases/tag/v0.1.1
 
 ---
 
